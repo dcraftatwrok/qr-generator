@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.next-auth-test/
+.cache/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+.DS_Store
+
+.neon
+
+.local-data/
