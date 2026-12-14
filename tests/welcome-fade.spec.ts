@@ -1,0 +1,54 @@
+import { saveAndReopen } from "./helpers/studio";
+import {test,expect} from '@playwright/test';
+import sharp from 'sharp';
+import {memberKind,memberContent,memberDesign} from './helpers/studio';
+
+test('welcome fade respects its deadline, skip, reduced motion, persistence and navigation',async({page},info)=>{
+ const image=await sharp({create:{width:360,height:560,channels:3,background:'#245c4c'}}).png().toBuffer();
+ const id='11111111-1111-4111-8111-111111111111',asset={id,name:'welcome.png',size:image.length};
+ await page.route('**/api/qr/access',r=>r.fulfill({json:{allowed:true}}));
+ await page.route('**/api/library/welcome-assets',r=>r.fulfill({status:201,json:asset}));
+ await page.route(`**/api/library/welcome-assets/${id}`,r=>r.fulfill({contentType:'image/png',body:image}));
+ await page.goto('/');await expect(page.getByTestId('qr-preview').locator('svg')).toHaveCount(1);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await memberKind(page,'pdf');
+ await page.getByRole('switch',{name:'แสดงหน้าจอต้อนรับ',exact:true}).check();
+ await page.locator('#welcome-file').setInputFiles({name:asset.name,mimeType:'image/png',buffer:image});
+ await expect(page.locator('.welcome-editor .welcome-upload')).toContainText(asset.name);
+ const effect=page.locator('#welcome-effect'),preview=page.getByTestId('mobile-content-preview'),screen=preview.locator('.welcome-screen'),replay=page.getByRole('button',{name:'ดูตัวอย่างหน้าต้อนรับ',exact:true});
+ await expect(effect).toHaveValue('none');await effect.selectOption('fade');
+ for(const locale of ['th','en','zh-CN']){await page.locator('#language').selectOption(locale);for(const width of [320,375,390,768,1024,1440,1920]){await page.setViewportSize({width,height:1050});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
+ await page.locator('#language').selectOption('th');await page.setViewportSize({width:info.project.name==='mobile'?390:1440,height:1050});
+ await page.locator('.welcome-editor').screenshot({path:`docs/screenshots/welcome-fade-settings-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const time=new Date('2026-11-25T00:00:00Z');await page.clock.install({time});await page.clock.pauseAt(time);
+ await replay.click();await expect(screen).toBeVisible();
+ const gateBox=await preview.locator('.welcome-gate').boundingBox(),screenBox=await screen.boundingBox();expect(screenBox!.height).toBeGreaterThanOrEqual(gateBox!.height-1);
+ await expect(screen.locator('img')).toHaveCSS('animation-name','welcome-fade-in');
+ await expect(screen.locator('img')).toHaveCSS('animation-duration','0.3s');
+ const opacity=await screen.locator('img').evaluate(el=>{el.getAnimations()[0].pause();el.getAnimations()[0].currentTime=150;return Number(getComputedStyle(el).opacity);});expect(opacity).toBeGreaterThan(0);expect(opacity).toBeLessThan(1);
+ await expect(preview.locator('.welcome-content')).toHaveAttribute('inert','');
+ expect(await preview.locator('.pdf-open-document').evaluate((el:HTMLElement)=>{el.focus();return document.activeElement===el;})).toBe(false);
+ await screen.getByRole('button',{name:/ข้าม/}).focus();
+ await page.clock.runFor(2199);await expect(screen).toHaveAttribute('data-exiting','false');
+ await page.clock.runFor(1);await expect(screen).toHaveAttribute('data-exiting','true');await expect(screen).toHaveCSS('animation-name','welcome-fade-out');
+ const exitOpacity=await screen.evaluate(el=>{el.getAnimations()[0].pause();el.getAnimations()[0].currentTime=150;return Number(getComputedStyle(el).opacity);});expect(exitOpacity).toBeGreaterThan(0);expect(exitOpacity).toBeLessThan(1);
+ await page.clock.runFor(299);await expect(screen).toHaveCount(1);await page.clock.runFor(1);await expect(screen).toHaveCount(0);
+ await expect(preview.locator('.welcome-content')).not.toHaveAttribute('inert');await expect(preview.locator('.welcome-gate')).toBeFocused();
+ await replay.click();await expect(screen).toHaveAttribute('data-exiting','false');await screen.getByRole('button',{name:/ข้าม/}).press('Enter');await expect(screen).toHaveCount(0);await expect(preview.locator('.welcome-gate')).toBeFocused();
+ await page.emulateMedia({reducedMotion:'reduce'});await replay.click();await expect(screen.locator('img')).toHaveCSS('animation-name','none');
+ await page.clock.runFor(2200);await expect(screen).toHaveCSS('animation-name','none');await expect(screen).toHaveCSS('opacity','1');await page.clock.runFor(300);await expect(screen).toHaveCount(0);
+ await effect.selectOption('none');await replay.click();await expect(screen.locator('img')).toHaveCSS('animation-name','none');await page.clock.runFor(2500);await expect(screen).toHaveCount(0);
+ await effect.selectOption('fade');await replay.click();
+ await preview.screenshot({path:`docs/screenshots/welcome-fade-preview-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ await screen.getByRole('button',{name:/ข้าม/}).click();
+ await page.locator('#pdf-source').selectOption('url');await page.locator('#pdf-url').fill('https://example.com/a.pdf');await page.locator('#pdf-title').fill('Catalog');
+ let saved:any;await page.route('**/api/library',async r=>{saved=r.request().postDataJSON();await r.fulfill({status:201,json:{...saved,id:'fade-test',version:1,config:{...saved.config,redirect:'http://127.0.0.1:3000/r/fade-test'}}});});
+ await page.clock.resume();await memberDesign(page);await saveAndReopen(page);expect(saved.config.pdf.welcome).toEqual({enabled:true,seconds:2.5,image:asset,effect:'fade'});
+ await memberContent(page);await expect(effect).toHaveValue('fade');
+ // A failed welcome image must not leave the page trapped behind the overlay.
+ await page.route('**/api/library/welcome-assets/**',r=>r.fulfill({status:404,body:''}));await replay.click();await screen.locator('img').evaluate((el:HTMLImageElement)=>{el.src+='?missing=1';});await expect(screen).toHaveCount(0);await expect(preview.locator('.pdf-document-page')).toBeVisible();
+ await page.clock.resume();
+ if(info.project.name==='mobile')await page.getByRole('button',{name:'เปิดเมนู',exact:true}).click();
+ const menu=info.project.name==='mobile'?page.getByRole('dialog',{name:'เมนูหลัก',exact:true}):page.locator('.member-sidebar');
+ await menu.getByRole('link',{name:'สร้าง QR ใหม่',exact:true}).click();await expect(page.getByTestId('qr-preview').locator('svg')).toHaveCount(1);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await memberKind(page,'pdf');
+ await page.getByRole('switch',{name:'แสดงหน้าจอต้อนรับ',exact:true}).check();await expect(effect).toHaveValue('none');
+});

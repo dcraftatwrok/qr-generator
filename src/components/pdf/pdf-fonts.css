@@ -1,0 +1,14 @@
+/* Font faces only: the browser fetches matching families/weights/subsets when used. No preloads. */
+@import "@fontsource/sarabun/400.css";
+@import "@fontsource/sarabun/600.css";
+@import "@fontsource/sarabun/700.css";
+@import "@fontsource/sarabun/800.css";
+@import "@fontsource/prompt/400.css";
+@import "@fontsource/prompt/600.css";
+@import "@fontsource/prompt/700.css";
+@import "@fontsource/prompt/800.css";
+@import "@fontsource/kanit/400.css";
+@import "@fontsource/kanit/600.css";
+@import "@fontsource/kanit/700.css";
+@import "@fontsource/kanit/800.css";
+@import "@fontsource-variable/anuphan";

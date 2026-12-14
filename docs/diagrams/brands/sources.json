@@ -1,0 +1,79 @@
+[
+  {
+    "file": "vercel.svg",
+    "url": "https://vercel.com/geist/brands/assets/vercel-symbol-black.svg",
+    "ok": true,
+    "bytes": 223
+  },
+  {
+    "file": "nextjs.svg",
+    "url": "https://vercel.com/geist/brands/assets/nextjs-symbol-black.svg",
+    "ok": true,
+    "bytes": 1352
+  },
+  {
+    "file": "tailwind.svg",
+    "url": "https://tailwindcss.com/_next/static/media/tailwindcss-mark.0~s.iziag2xd..svg",
+    "ok": true,
+    "bytes": 771
+  },
+  {
+    "file": "neon.svg",
+    "url": "https://neon.com/brand/neon-logomark-dark-color.svg",
+    "ok": true,
+    "bytes": 275
+  },
+  {
+    "file": "typescript.png",
+    "url": "https://www.typescriptlang.org/icons/icon-512x512.png",
+    "ok": true,
+    "bytes": 10681
+  },
+  {
+    "file": "vitest.svg",
+    "url": "https://vitest.dev/logo.svg",
+    "ok": true,
+    "bytes": 4333
+  },
+  {
+    "file": "playwright.svg",
+    "url": "https://playwright.dev/img/playwright-logo.svg",
+    "ok": true,
+    "bytes": 5033
+  },
+  {
+    "file": "shadcn.png",
+    "url": "https://ui.shadcn.com/apple-touch-icon.png",
+    "ok": true,
+    "bytes": 3630
+  },
+  {
+    "file": "react.svg",
+    "url": "https://react.dev",
+    "ok": true,
+    "extraction": "Official inline SVG; classes removed and theme color resolved"
+  },
+  {
+    "file": "drizzle.svg",
+    "url": "https://orm.drizzle.team",
+    "ok": true,
+    "extraction": "Official inline SVG; classes removed and theme color resolved"
+  },
+  {
+    "file": "betterauth.svg",
+    "url": "https://www.better-auth.com",
+    "ok": true,
+    "extraction": "Official inline SVG; classes removed and theme color resolved"
+  },
+  {
+    "file": "postgresql.png",
+    "url": "https://www.postgresql.org/media/img/about/press/elephant.png",
+    "ok": true
+  },
+  {
+    "file": "qrcode.png",
+    "url": "https://qr-code-styling.com/b9eac011a0558695563d6081a8395ccb.png",
+    "ok": true,
+    "note": "Official site favicon"
+  }
+]

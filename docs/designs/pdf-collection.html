@@ -1,0 +1,84 @@
+<div id="pdf-collection-proposal">
+  <div class="viz-carousel viz-dotted-background" aria-label="รูปแบบชุดเอกสาร PDF" data-previous-label="แบบก่อนหน้า" data-next-label="แบบถัดไป">
+    <section data-variant="หน้ารวมเอกสาร" aria-label="ตัวอย่างหน้ารวมเอกสาร"><div class="pc-stage"><div class="pc-app" data-start="list"></div></div></section>
+    <section data-variant="นำเสนอทีละเอกสาร" aria-label="ตัวอย่างโหมดนำเสนอ" hidden><div class="pc-stage"><div class="pc-app" data-start="detail"></div></div></section>
+  </div>
+</div>
+<style>
+#pdf-collection-proposal .pc-stage{min-height:780px;display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;box-sizing:border-box}
+#pdf-collection-proposal .pc-app{--pc-bg:light-dark(#ffffff,#18251f);--pc-ink:light-dark(#23382f,#edf3ec);--pc-sub:light-dark(#617267,#b5c7bb);--pc-line:light-dark(#dde6dc,#3b5145);--pc-accent:light-dark(#245c4c,#a9d5bc);--pc-on:light-dark(#ffffff,#172f23);--pc-soft:light-dark(#f2f5ed,#26392e);font-family:system-ui,sans-serif;font-size:14px;line-height:1.6;color:var(--pc-ink);background:var(--pc-bg);border:1px solid var(--pc-line);border-radius:24px;width:min(100%,420px);min-height:710px;overflow:hidden;box-sizing:border-box}
+#pdf-collection-proposal .pc-app *{box-sizing:border-box}
+#pdf-collection-proposal .pc-top{padding:16px 20px;border-bottom:1px solid var(--pc-line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+#pdf-collection-proposal .pc-brand{font-weight:600;letter-spacing:.07em;font-size:12px}
+#pdf-collection-proposal .pc-demo{font-size:11px;color:var(--pc-sub)}
+#pdf-collection-proposal .pc-body{padding:20px;display:grid;gap:16px}
+#pdf-collection-proposal .pc-body h3{font-size:22px;line-height:1.35;font-weight:600;margin:0}
+#pdf-collection-proposal .pc-body p{margin:0;color:var(--pc-sub)}
+#pdf-collection-proposal .pc-cover{background:var(--pc-soft);border-radius:14px;padding:22px;display:grid;gap:10px;color:var(--pc-accent)}
+#pdf-collection-proposal .pc-cover strong{font-size:24px;font-weight:600;line-height:1.25}
+#pdf-collection-proposal .pc-cover small{font-size:12px;letter-spacing:.1em}
+#pdf-collection-proposal .pc-docs{display:grid;gap:12px}
+#pdf-collection-proposal .pc-item{padding:14px;border:1px solid var(--pc-line);border-radius:12px;display:grid;gap:10px}
+#pdf-collection-proposal .pc-item-head{display:flex;gap:12px;align-items:center}
+#pdf-collection-proposal .pc-file-icon{padding:10px 7px;border:1px solid var(--pc-line);border-radius:4px;font-size:11px;flex:none;color:var(--pc-accent)}
+#pdf-collection-proposal .pc-item h4{margin:0;font-size:15px;font-weight:600}
+#pdf-collection-proposal .pc-meta{font-size:12px;color:var(--pc-sub)}
+#pdf-collection-proposal .pc-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#pdf-collection-proposal button{font:inherit;min-height:44px;padding:9px 13px;border:1px solid var(--pc-line);border-radius:9px;background:var(--pc-bg);color:var(--pc-ink);cursor:pointer}
+#pdf-collection-proposal button.pc-primary{background:var(--pc-accent);color:var(--pc-on);border-color:var(--pc-accent)}
+#pdf-collection-proposal button.pc-wide{width:100%}
+#pdf-collection-proposal button:disabled{opacity:.4;cursor:default}
+#pdf-collection-proposal .pc-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#pdf-collection-proposal .pc-counter{font-size:12px;color:var(--pc-sub);font-variant-numeric:tabular-nums}
+#pdf-collection-proposal .pc-hero{min-height:230px;display:grid;place-items:center;background:var(--pc-soft);border-radius:14px;padding:25px}
+#pdf-collection-proposal .pc-paper{width:155px;min-height:195px;background:var(--pc-bg);border:1px solid var(--pc-line);padding:19px;display:grid;align-content:space-between;gap:18px;transform:rotate(-4deg);color:var(--pc-accent)}
+#pdf-collection-proposal .pc-paper strong{font-size:18px;line-height:1.4;font-weight:600}
+#pdf-collection-proposal .pc-paper span{font-size:11px}
+#pdf-collection-proposal .pc-fileview{min-height:380px;display:grid;place-items:center;border:1px solid var(--pc-line);background:var(--pc-soft);padding:24px;text-align:center}
+#pdf-collection-proposal .pc-fileview h3{overflow-wrap:anywhere}
+@media(max-width:420px){#pdf-collection-proposal .pc-stage{padding:12px 0;min-height:870px}#pdf-collection-proposal .pc-app{min-height:800px}#pdf-collection-proposal .pc-body{padding:16px}#pdf-collection-proposal .pc-item-head{align-items:flex-start}}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('pdf-collection-proposal');
+ const docs=[
+  {id:'catalog',title:'แคตตาล็อกสินค้า',desc:'คอลเลกชันใหม่ วัสดุ และรายละเอียดสินค้า',file:'catalog.pdf',size:'2.4 MB',cover:'COLLECTION / 2026'},
+  {id:'pricing',title:'รายการราคา',desc:'ราคาสินค้าและแพ็กเกจสำหรับโครงการของคุณ',file:'price-list.pdf',size:'0.8 MB',cover:'PRICE / GUIDE'},
+  {id:'care',title:'คู่มือการดูแล',desc:'วิธีใช้งานและดูแลสินค้าให้อยู่กับคุณได้นาน',file:'care-guide.pdf',size:'1.2 MB',cover:'CARE / TO LAST'}
+ ];
+ const saved=globalThis.openai?.widgetState?.privateContent;
+ const states={};
+ root.querySelectorAll('.pc-app').forEach(app=>{
+  const key=app.dataset.start;
+  const previous=saved?.[key];
+  const state={view:['list','detail','file'].includes(previous?.view)?previous.view:key,index:Number.isInteger(previous?.index)?Math.max(0,Math.min(2,previous.index)):0,returnView:'detail'};
+  states[key]=state;
+  function save(){const api=globalThis.openai;if(api?.setWidgetState)api.setWidgetState({modelContent:{mode:key,document:docs[state.index].title},privateContent:states}).catch(()=>{});}
+  function render(){
+   const doc=docs[state.index];
+   let body='';
+   if(state.view==='list'){
+    body=`<div class="pc-cover"><small>STUDIO NORTH</small><strong>เอกสารของเรา</strong><span>ข้อมูลสินค้า ราคา และวิธีดูแล</span></div><div class="pc-nav"><h3>เลือกเอกสาร</h3><span class="pc-counter">3 ไฟล์ PDF</span></div><div class="pc-docs">${docs.map((d,i)=>`<article class="pc-item"><div class="pc-item-head"><span class="pc-file-icon">PDF</span><div><h4>${d.title}</h4><span class="pc-meta">${d.size}</span></div></div><p>${d.desc}</p><div class="pc-actions"><button type="button" data-action="detail" data-index="${i}">ดูรายละเอียด</button><button type="button" class="pc-primary" data-action="file" data-index="${i}">เปิด PDF ↗</button></div></article>`).join('')}</div>`;
+   }else if(state.view==='detail'){
+    body=`<div class="pc-nav"><button type="button" data-action="list">← เอกสารทั้งหมด</button><span class="pc-counter" aria-live="polite">เอกสาร ${state.index+1} จาก 3</span></div><div class="pc-hero"><div class="pc-paper" aria-hidden="true"><span>STUDIO NORTH · PDF</span><strong>${doc.cover}</strong><span>${doc.file}</span></div></div><h3>${doc.title}</h3><p>${doc.desc}</p><span class="pc-meta">PDF · ${doc.size}</span><button type="button" class="pc-primary pc-wide" data-action="file" data-index="${state.index}">เปิด ${doc.title} ↗</button><div class="pc-nav"><button type="button" data-action="prev" ${state.index===0?'disabled':''}>← เอกสารก่อนหน้า</button><button type="button" data-action="next" ${state.index===2?'disabled':''}>เอกสารถัดไป →</button></div>`;
+   }else{
+    body=`<button type="button" data-action="return">← กลับไปชุดเอกสาร</button><div class="pc-fileview"><div><span class="pc-file-icon">PDF</span><h3>${doc.file}</h3><p>ตัวอย่างการเปิดไฟล์</p><p>ไม่มีไฟล์จริงในแบบจำลองนี้</p></div></div>`;
+   }
+   app.innerHTML=`<div class="pc-top"><span class="pc-brand">STUDIO NORTH</span><span class="pc-demo">ตัวอย่าง · ข้อมูลสมมติ</span></div><div class="pc-body">${body}</div>`;
+  }
+  app.addEventListener('click',e=>{
+   const button=e.target.closest('button[data-action]');if(!button||!app.contains(button))return;
+   const action=button.dataset.action;
+   if(action==='detail'){state.index=Number(button.dataset.index);state.view='detail';}
+   if(action==='list')state.view='list';
+   if(action==='next')state.index=Math.min(2,state.index+1);
+   if(action==='prev')state.index=Math.max(0,state.index-1);
+   if(action==='file'){state.returnView=state.view;state.index=Number(button.dataset.index);state.view='file';}
+   if(action==='return')state.view=state.returnView;
+   render();save();
+  });
+  window.addEventListener('openai:set_globals',e=>{const s=e.detail?.globals?.widgetState?.privateContent?.[key];if(!s)return;if(['list','detail','file'].includes(s.view))state.view=s.view;if(Number.isInteger(s.index))state.index=Math.max(0,Math.min(2,s.index));render();});
+  render();
+ });
+})();
+</script>
