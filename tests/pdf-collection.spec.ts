@@ -1,0 +1,46 @@
+import { saveAndReopen } from "./helpers/studio";
+import {readFile} from 'node:fs/promises';
+import {PNG} from 'pngjs';
+import jsQR from 'jsqr';
+import {test,expect} from '@playwright/test';
+import {memberKind,memberContent,memberDesign} from './helpers/studio';
+const pdfBytes=Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n');
+test('multiple PDFs retry independently, reorder, hide, replace, undo, present, save and keep the QR',async({page},info)=>{
+ await page.route('**/api/qr/access',r=>r.fulfill({json:{allowed:true}}));
+ await page.route('**/api/library/folders',r=>r.fulfill({json:{folders:[],supportsSubfolders:false}}));
+ await page.route('**/api/library/url-settings',r=>r.fulfill({json:{supportsCustomURL:false}}));
+ let serial=0,failed=false,uploads=0;
+ await page.route('**/api/library/pdf-assets',async r=>{uploads++;const name=decodeURIComponent(r.request().headers()['x-file-name']);if(name==='retry.pdf'&&!failed){failed=true;return r.fulfill({status:503,json:{code:'unavailable'}});}serial++;return r.fulfill({status:201,json:{id:`00000000-0000-4000-8000-${String(serial).padStart(12,'0')}`,name,size:pdfBytes.length}});});
+ await page.goto('/');await expect(page.getByTestId('qr-preview').locator('svg')).toHaveCount(1);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await memberKind(page,'pdf');
+ await page.getByRole('button',{name:'เพิ่มหลายไฟล์ใน QR นี้',exact:true}).click();
+ await page.locator('#pdf-collection-title').fill('ชุดเอกสารสำหรับคุณ');
+ await page.locator('#pdf-files').setInputFiles(['catalog.pdf','retry.pdf','care.pdf'].map(name=>({name,mimeType:'application/pdf',buffer:pdfBytes})));
+ const rows=page.locator('.pdf-document-editor'),pending=page.locator('.pdf-pending-upload'),preview=page.getByTestId('mobile-content-preview');
+ await expect(rows).toHaveCount(2);await expect(pending).toHaveCount(1);await expect(page.getByTestId('studio-next')).toBeDisabled();
+ await pending.getByRole('button',{name:'ลองอีกครั้ง',exact:true}).click();await expect(rows).toHaveCount(3);await expect(pending).toHaveCount(0);await expect(page.getByTestId('studio-next')).toBeEnabled();expect(uploads).toBe(4);
+ const originalIds=await rows.evaluateAll(els=>els.map(el=>el.getAttribute('data-document-id')));
+ await rows.nth(2).getByRole('button',{name:'เลื่อนขึ้น',exact:true}).click();
+ await expect(rows.nth(1)).toHaveAttribute('data-document-id',originalIds[2]!);
+ await rows.nth(1).locator('summary').click();await rows.nth(1).getByRole('switch',{name:'แสดงเอกสารนี้',exact:true}).uncheck();await expect(preview.locator('.pdf-document-card')).toHaveCount(2);
+ await rows.nth(1).getByRole('switch',{name:'แสดงเอกสารนี้',exact:true}).check();await expect(preview.locator('.pdf-document-card')).toHaveCount(3);
+ await rows.nth(0).getByRole('button',{name:'ลบเอกสาร',exact:true}).click();await expect(rows).toHaveCount(2);await page.getByRole('button',{name:/คืนเอกสารที่ลบ/}).click();await expect(rows).toHaveCount(3);await expect(rows.nth(0)).toHaveAttribute('data-document-id',originalIds[0]!);
+ await rows.nth(0).locator('summary').click();await rows.nth(0).locator('input[type=file][accept="application/pdf,.pdf"]').setInputFiles({name:'updated.pdf',mimeType:'application/pdf',buffer:pdfBytes});await expect(rows.nth(0).locator('.pdf-uploaded')).toContainText('updated.pdf');await expect(rows.nth(0)).toHaveAttribute('data-document-id',originalIds[0]!);
+ // Add a linked PDF and verify the source editor and metadata fields are reused.
+ await page.getByRole('button',{name:'เพิ่มเอกสาร',exact:true}).click();const linked=rows.last();await linked.locator('select').first().selectOption('url');await linked.locator('input[id$="-title"]').fill('External guide');await linked.locator('input[type=url]').fill('https://example.com/guide.pdf');await expect(page.getByTestId('studio-next')).toBeEnabled();
+ await preview.getByRole('button',{name:'ดูรายละเอียด',exact:true}).nth(1).click();await expect(preview.locator('.pdf-page-copy h2')).toHaveText('retry');await preview.getByRole('button',{name:'เอกสารถัดไป →',exact:true}).click();await expect(preview.locator('.pdf-page-copy h2')).toHaveText('care');
+ await preview.getByRole('button',{name:'← เอกสารทั้งหมด',exact:true}).click();await expect(preview.locator('.pdf-document-card')).toHaveCount(4);
+ await page.locator('#pdf-start-view').selectOption('presentation');await expect(preview.locator('.pdf-page-copy h2')).toHaveText('catalog');
+ await page.locator('#pdf-start-view').selectOption('list');await expect(preview.locator('.pdf-document-card')).toHaveCount(4);
+ for(const locale of ['th','en','zh-CN']){await page.locator('#language').selectOption(locale);for(const width of [320,375,390,768,1024,1440,1920]){await page.setViewportSize({width,height:1050});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
+ await page.locator('#language').selectOption('th');await page.setViewportSize({width:info.project.name==='mobile'?390:1440,height:1050});
+ await page.locator('.pdf-collection-editor').screenshot({path:`docs/screenshots/pdf-collection-editor-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ await preview.screenshot({path:`docs/screenshots/pdf-collection-list-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ await preview.getByRole('button',{name:'ดูรายละเอียด',exact:true}).first().click();await preview.screenshot({path:`docs/screenshots/pdf-collection-detail-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ let saved:any,method='';const redirect='http://127.0.0.1:3000/r/collection-test';
+ await page.route('**/api/library',async r=>{saved=r.request().postDataJSON();method=r.request().method();await r.fulfill({status:201,json:{...saved,id:'collection-test',version:1,config:{...saved.config,redirect}}});});
+ await page.route('**/api/library/collection-test',async r=>{saved=r.request().postDataJSON();method=r.request().method();await r.fulfill({status:200,json:{...saved,id:'collection-test',version:2,config:{...saved.config,redirect}}});});
+ await memberDesign(page);await saveAndReopen(page);expect(method).toBe('POST');expect(saved.config.pdf.schemaVersion).toBe(2);expect(saved.config.pdf.documents).toHaveLength(4);expect(saved.config.pdf.documents.map((d:any)=>d.id)).toEqual([originalIds[0],originalIds[2],originalIds[1],saved.config.pdf.documents[3].id]);
+ await memberContent(page);await rows.nth(0).getByRole('button',{name:'เลื่อนลง',exact:true}).click();await memberDesign(page);const updated=await saveAndReopen(page);expect(method).toBe('PATCH');expect(updated.config.redirect).toBe(redirect);
+ await memberContent(page);await expect(rows).toHaveCount(4);
+ if(info.project.name==='mobile')await page.getByRole('button',{name:'เปิดเมนู',exact:true}).click();const menu=info.project.name==='mobile'?page.getByRole('dialog',{name:'เมนูหลัก',exact:true}):page.locator('.member-sidebar');await menu.getByRole('link',{name:'สร้าง QR ใหม่',exact:true}).click();await expect(page.getByTestId('qr-preview').locator('svg')).toHaveCount(1);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await memberKind(page,'pdf');await expect(page.locator('#pdf-source')).toBeVisible();await expect(page.locator('.pdf-collection-editor')).toHaveCount(0);
+});

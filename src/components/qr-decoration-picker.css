@@ -1,0 +1,26 @@
+.qr-decoration-picker{display:grid;gap:18px;margin-top:26px;min-width:0}
+.qr-decoration-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;min-width:0}
+.qr-decoration-options>button{min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border:1px solid #e0e2e8;border-radius:12px;background:white;color:#8c8c96;cursor:pointer}
+.qr-decoration-options>button[aria-pressed=true]{border-color:#7455cc;background:#f5f1ff;color:#2a2038;box-shadow:0 0 0 1px #7455cc}
+.qr-decoration-options>button:focus-visible,.qr-logo-upload button:focus-visible{outline:3px solid #7455cc;outline-offset:3px}
+.qr-decoration-options>button svg{width:46px;height:46px;max-width:100%}
+.qr-decoration-options>button span{font-size:11px;line-height:1.4;text-align:center;overflow-wrap:anywhere}
+.qr-logo-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #c7c1d6;border-radius:10px;padding:14px;margin-top:18px}
+.qr-logo-upload img{width:48px;height:48px;object-fit:contain}
+.qr-logo-upload .library-secondary{min-height:44px;white-space:normal}
+.member-save-action{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.member-save-action .library-error{flex-basis:100%}
+@media(max-width:480px){.qr-decoration-options{grid-template-columns:repeat(3,minmax(0,1fr))}.qr-decoration-picker .qr-settings-body{padding:14px}.member-flow-navigation{flex-wrap:wrap}}
+
+.qr-list-row[data-saved=true]{background:#f7f3ff;border-left:3px solid #7455cc}
+
+.member-save-hint{font-size:12px;line-height:1.7;color:#687783}.member-save-action .member-save-hint{flex-basis:100%;margin:0}
+.my-logo-library{border-top:1px solid var(--border,#e2e2ec);margin-top:20px;padding-top:18px;min-width:0}
+.my-logo-library h3{font-size:16px;margin:0 0 8px}.my-logo-save{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}.my-logo-save .library-field{flex:1 1 180px;min-width:0}.my-logo-save input{width:100%;min-width:0}.my-logo-item{position:relative;border:1px solid var(--border,#e2e2ec);border-radius:12px;padding:22px 6px 6px;display:flex;flex-direction:column;align-items:center;min-width:0}.my-logo-select{border:2px solid transparent;border-radius:8px;background:transparent;color:inherit;width:100%;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}.my-logo-select[aria-pressed=true]{border-color:#7653d9;background:#f5f1ff}.my-logo-select img{width:46px;height:46px;object-fit:contain}.my-logo-select span{width:100%;overflow-wrap:anywhere;font-size:11px;line-height:1.4}.my-logo-library button:focus-visible{outline:3px solid #7653d9;outline-offset:2px}.my-logo-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:20px}
+
+.my-logo-remove{position:absolute;top:0;right:0;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:#c62828;cursor:pointer}
+.my-logo-remove:hover:not(:disabled){background:#fff0f0;color:#a51d1d}
+.my-logo-remove:disabled{opacity:.45;cursor:wait}
+
+.logo-options{align-items:start}
+.logo-options .my-logo-item button:focus-visible{outline:3px solid #7653d9;outline-offset:2px}
