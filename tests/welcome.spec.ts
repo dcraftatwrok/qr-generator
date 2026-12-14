@@ -1,0 +1,35 @@
+import { saveAndReopen } from "./helpers/studio";
+import {test,expect} from '@playwright/test';
+import sharp from 'sharp';
+import {memberKind,memberContent,memberDesign} from './helpers/studio';
+const id='11111111-1111-4111-8111-111111111111';
+test('welcome upload, duration, replay, skip and save work without changing the PDF template',async({page},info)=>{
+ const svg='<svg width="360" height="560" xmlns="http://www.w3.org/2000/svg"><rect width="360" height="560" fill="#245c4c"/><circle cx="300" cy="60" r="150" fill="#c9dbbd"/><rect x="40" y="210" width="180" height="12" fill="#ffffff"/><rect x="40" y="242" width="250" height="12" fill="#ffffff"/><rect x="40" y="274" width="200" height="12" fill="#ffffff"/><path d="M40 350h55v55H40z" fill="#c9dbbd"/></svg>';
+ const png=await sharp(Buffer.from(svg)).png().toBuffer(),webp=await sharp(png).webp().toBuffer();
+ const asset={id,name:'welcome.png',size:webp.length};let uploads=0;
+ await page.route('**/api/qr/access',r=>r.fulfill({json:{allowed:true}}));
+ await page.route('**/api/library/welcome-assets',r=>{uploads++;return r.fulfill({status:201,json:asset});});
+ await page.route(`**/api/library/welcome-assets/${id}`,r=>r.fulfill({body:webp,contentType:'image/webp'}));
+ await page.goto('/');await expect(page.getByTestId('qr-preview').locator('svg')).toHaveCount(1);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await memberKind(page,'pdf');
+ await page.locator('#pdf-source').selectOption('url');await page.locator('#pdf-url').fill('https://example.com/a.pdf');await page.locator('#pdf-title').fill('Catalog');
+ await expect(page.getByTestId('studio-next')).toBeEnabled();
+ const toggle=page.getByRole('switch',{name:'แสดงหน้าจอต้อนรับ',exact:true});
+ await expect(toggle).not.toBeChecked();await toggle.check();await expect(page.getByTestId('studio-next')).toBeDisabled();
+ await page.locator('#welcome-file').setInputFiles({name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
+ await expect(page.locator('.welcome-editor [role=alert]')).toBeVisible();expect(uploads).toBe(0);
+ await page.locator('#welcome-file').setInputFiles({name:'welcome.png',mimeType:'image/png',buffer:png});
+ await expect(page.locator('.welcome-editor .welcome-upload')).toContainText('welcome.png');await expect(page.getByTestId('studio-next')).toBeEnabled();
+ const duration=page.locator('#welcome-seconds');await duration.focus();await duration.press('End');await expect(duration).toHaveValue('10');await duration.press('Home');await expect(duration).toHaveValue('2.5');await duration.press('ArrowRight');await expect(duration).toHaveValue('3');await duration.press('End');
+ for(const locale of ['th','en','zh-CN']){await page.locator('#language').selectOption(locale);for(const width of [320,390,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
+ await page.locator('#language').selectOption('th');await page.setViewportSize({width:info.project.name==='mobile'?390:1440,height:1050});
+ await page.locator('.welcome-editor').screenshot({path:`docs/screenshots/welcome-settings-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ await page.clock.install();
+ await page.getByRole('button',{name:'ดูตัวอย่างหน้าต้อนรับ',exact:true}).click();
+ const preview=page.getByTestId('mobile-content-preview');await expect(preview.locator('.welcome-screen')).toBeVisible();
+ await preview.screenshot({path:`docs/screenshots/welcome-preview-${info.project.name}.png`,animations:'disabled',scale:'css'});
+ await preview.getByRole('button',{name:'ข้าม',exact:false}).click();await expect(preview.locator('.welcome-screen')).toHaveCount(0);await expect(preview.locator('.pdf-document-page')).toBeVisible();
+ await page.getByRole('button',{name:'ดูตัวอย่างหน้าต้อนรับ',exact:true}).click();await expect(preview.locator('.welcome-screen')).toBeVisible();await page.clock.fastForward(9000);await expect(preview.locator('.welcome-screen')).toBeVisible();await page.clock.fastForward(1000);await expect(preview.locator('.welcome-screen')).toHaveCount(0);
+ let saved:any;await page.route('**/api/library',async r=>{saved=r.request().postDataJSON();await r.fulfill({status:201,json:{...saved,id:'welcome-test',version:1,config:{...saved.config,redirect:'http://127.0.0.1:3000/r/welcome-test'}}});});
+ await memberDesign(page);await saveAndReopen(page);expect(saved.config.pdf.welcome).toEqual({enabled:true,seconds:10,image:asset});
+ await memberContent(page);await toggle.uncheck();await expect(page.locator('#welcome-file')).toHaveCount(0);await toggle.check();await expect(page.locator('.welcome-editor .welcome-upload')).toContainText('welcome.png');await page.getByRole('button',{name:'ลบรูปภาพ',exact:true}).click();await expect(page.getByTestId('studio-next')).toBeDisabled();expect(uploads).toBe(1);
+});

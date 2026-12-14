@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant visitor as ผู้สแกน
+    participant app as Next.js บน Vercel
+    participant db as Neon Postgres
+    participant site as เว็บไซต์ปลายทาง
+    visitor->>app: GET /r/:code
+    app->>db: อ่านปลายทางและสถานะ
+    db-->>app: URL ล่าสุดและสถานะ QR
+    alt QR เปิดใช้งานและพบปลายทาง
+        app-->>visitor: Temporary redirect
+        visitor->>site: เปิด URL ปลายทาง
+        opt Phase 4 และมีการเก็บเหตุการณ์
+            app->>db: บันทึกการเปิดลิงก์
+        end
+    else ไม่พบรหัสหรือหยุดใช้งาน
+        app-->>visitor: แสดงสถานะที่เหมาะสม
+    end

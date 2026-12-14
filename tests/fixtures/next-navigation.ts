@@ -1,0 +1,1 @@
+export const useRouter=()=>({push:(url:string)=>{history.pushState({},'',url);window.dispatchEvent(new Event('popstate'));},replace:(url:string)=>{history.replaceState({},'',url);window.dispatchEvent(new Event('popstate'));},refresh:()=>window.dispatchEvent(new Event('popstate'))});

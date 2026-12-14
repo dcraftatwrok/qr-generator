@@ -1,0 +1,100 @@
+// Local PostgreSQL only: no .env files, Neon endpoints or production credentials.
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { createFolderQuery, folderCapabilityQuery } from '../src/infrastructure/library/folder-queries.ts';
+
+const dir = mkdtempSync(join(tmpdir(), 'qr-folder-db-'));
+const data = join(dir, 'data');
+const args = ['-X', '-v', 'ON_ERROR_STOP=1', '-Aqt', '-h', dir, '-p', '55439', '-U', 'qr_folder_test', '-d', 'postgres'];
+const literal = value => value === null ? 'NULL' : "'" + String(value).replaceAll("'", "''") + "'";
+const sql = source => execFileSync('psql', args, { input: source, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+const statement = (owner, name, parentId = null) => `BEGIN;
+SELECT pg_advisory_xact_lock(hashtextextended(${literal(owner)},0));
+PREPARE create_folder AS ${createFolderQuery(!!parentId)};
+EXECUTE create_folder(${[owner, name, parentId, 5].map(literal).join(',')});
+COMMIT;`;
+const parse = output => {
+  const line = output.trim().split('\n').find(line => line.startsWith('{') || line.startsWith('|'));
+  assert.ok(line, 'create query returned a result');
+  const index = line.lastIndexOf('|');
+  return { folder: line.slice(0, index) ? JSON.parse(line.slice(0, index)) : null, error: line.slice(index + 1) };
+};
+const create = (owner, name, parentId = null) => parse(sql(statement(owner, name, parentId)));
+const concurrentCreate = (owner, name) => new Promise((resolve, reject) => {
+  const child = spawn('psql', args);
+  let out = '', err = '';
+  child.stdout.on('data', b => { out += b; }); child.stderr.on('data', b => { err += b; });
+  child.on('error', reject);
+  child.on('close', code => code === 0 ? resolve(parse(out)) : reject(new Error(err)));
+  child.stdin.end(statement(owner, name));
+});
+let started = false;
+try {
+  execFileSync('initdb', ['-D', data, '-U', 'qr_folder_test', '--auth-local=trust', '--auth-host=reject', '--encoding=UTF8', '--no-locale'], { stdio: 'pipe' });
+  execFileSync('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-o', `-k ${dir} -p 55439 -c listen_addresses=''`, '-w', 'start'], { stdio: 'pipe' });
+  started = true;
+  sql(readFileSync(new URL('../migrations/001_qr_library.sql', import.meta.url), 'utf8'));
+  assert.equal(sql(folderCapabilityQuery), 'f');
+  const root = create('alice', 'ร้านค้า').folder;
+  assert.equal(root.parentId, null);
+  assert.equal(create('alice', 'ร้านค้า').folder.id, root.id);
+  sql(`INSERT INTO saved_qr(owner_id,name,config,folder_id) VALUES ('alice','Existing QR','{}',${literal(root.id)});`);
+  sql('BEGIN;\n' + readFileSync(new URL('../migrations/003_qr_folder_hierarchy.sql', import.meta.url), 'utf8') + '\nCOMMIT;');
+  assert.equal(sql(folderCapabilityQuery), 't');
+  assert.equal(sql('SELECT folder_id FROM saved_qr'), root.id);
+  assert.equal(create('alice', 'ร้านค้า').folder.id, root.id);
+  const child = create('alice', "Menu / '你好'", root.id).folder;
+  assert.equal(child.parentId, root.id);
+  assert.equal(create('alice', "Menu / '你好'", root.id).folder.id, child.id);
+  const another = create('alice', 'Another').folder;
+  assert.notEqual(create('alice', "Menu / '你好'", another.id).folder.id, child.id);
+  assert.notEqual(create('alice', "Menu / '你好'").folder.id, child.id);
+  assert.deepEqual(create('bob', 'not yours', root.id), { folder: null, error: 'missing' });
+  assert.deepEqual(create('alice', 'missing', '00000000-0000-0000-0000-000000000000'), { folder: null, error: 'missing' });
+  assert.throws(() => sql(`INSERT INTO qr_folders(owner_id,name,parent_id) VALUES ('bob','cross owner',${literal(root.id)})`), /qr_folders_parent_owner_fk/);
+  assert.throws(() => sql("INSERT INTO qr_folders(id,owner_id,name,parent_id) VALUES ('11111111-1111-1111-1111-111111111111','bob','self','11111111-1111-1111-1111-111111111111')"), /check constraint/);
+  assert.throws(() => sql(`INSERT INTO qr_folders(owner_id,name,parent_id) VALUES ('alice',${literal(child.name)},${literal(root.id)})`), /qr_folders_child_name/);
+  let deep = child;
+  for (let level = 3; level <= 5; level++) deep = create('alice', 'Level ' + level, deep.id).folder;
+  assert.deepEqual(create('alice', 'Too deep', deep.id), { folder: null, error: 'folderDepth' });
+  assert.equal(create('alice', 'Level 5', deep.parentId).folder.id, deep.id);
+  assert.equal(sql("SELECT count(*) FROM qr_folders WHERE owner_id='bob'"), '0');
+  sql("INSERT INTO qr_folders(owner_id,name) SELECT 'limit-owner','folder-'||n FROM generate_series(1,49) n;");
+  const results = await Promise.all([0,1,2,3].map(n => concurrentCreate('limit-owner', 'concurrent-' + n)));
+  assert.equal(results.filter(r => r.folder).length, 1);
+  assert.equal(results.filter(r => r.error === 'limit' && !r.folder).length, 3);
+  assert.equal(sql("SELECT count(*) FROM qr_folders WHERE owner_id='limit-owner'"), '50');
+  assert.ok(create('limit-owner', 'folder-1').folder, 'existing folder remains selectable at capacity');
+  // URL migration is additive to the same local library fixture; never loads .env.
+  sql(readFileSync(new URL('../migrations/002_qr_runtime.sql', import.meta.url), 'utf8'));
+  const existingId = sql("SELECT id FROM saved_qr LIMIT 1");
+  const publicId = '11111111-1111-1111-1111-111111111111';
+  sql(`INSERT INTO qr_runtime(qr_id,public_id,password_hash,scan_count) VALUES (${literal(existingId)},${literal(publicId)},'saved-hash',7)`);
+  sql('BEGIN;\n' + readFileSync(new URL('../migrations/004_qr_custom_url.sql', import.meta.url), 'utf8') + '\nCOMMIT;');
+  assert.equal(sql("SELECT public_id||'|'||password_hash||'|'||scan_count FROM qr_runtime"), publicId+'|saved-hash|7');
+  const issue = (owner, slug) => `WITH inserted AS (INSERT INTO saved_qr(owner_id,name,config) VALUES (${literal(owner)},'Custom','{}') RETURNING id) INSERT INTO qr_runtime(qr_id,public_id) SELECT id,${literal(slug)} FROM inserted RETURNING qr_id;`;
+  const customId = sql(issue('alice','shop-menu'));
+  const beforeDuplicate = sql('SELECT count(*) FROM saved_qr');
+  assert.throws(() => sql(issue('bob','shop-menu')), /qr_public_ids_pkey/);
+  assert.equal(sql('SELECT count(*) FROM saved_qr'), beforeDuplicate, 'collision rolls back the entire QR write');
+  sql(`INSERT INTO qr_runtime(qr_id,public_id) VALUES (${literal(customId)},'shop-menu') ON CONFLICT(qr_id) DO UPDATE SET password_hash='updated';`);
+  assert.equal(sql("SELECT public_id FROM qr_runtime WHERE password_hash='updated'"), 'shop-menu');
+  sql(`DELETE FROM saved_qr WHERE id=${literal(customId)}`);
+  assert.throws(() => sql(issue('bob','shop-menu')), /qr_public_ids_pkey/, 'deleted URLs cannot be reclaimed');
+  assert.throws(() => sql(issue('bob','../bad')), /qr_runtime_public_id_format/);
+  const concurrentIssue = owner => new Promise(resolve => {
+    const child = spawn('psql', args); child.stdout.resume(); child.stderr.resume();
+    child.on('close', code => resolve(code)); child.stdin.end(issue(owner,'concurrent-menu'));
+  });
+  const issued = await Promise.all(['alice','bob'].map(concurrentIssue));
+  assert.equal(issued.filter(code => code === 0).length, 1);
+  assert.equal(sql("SELECT count(*) FROM qr_runtime WHERE public_id='concurrent-menu'"), '1');
+  console.log('PASS: URL migration preserves UUID/password/counter, unique names across owners and concurrency, atomic rollback, existing upsert, permanent reservation after delete.');
+  console.log('PASS: local migration preservation, flat fallback, scoped hierarchy/duplicates, foreign keys, depth 5, concurrent cap 50.');
+} finally {
+  if (started) execFileSync('pg_ctl', ['-D', data, '-m', 'immediate', '-w', 'stop'], { stdio: 'pipe' });
+  rmSync(dir, { recursive: true, force: true });
+}
